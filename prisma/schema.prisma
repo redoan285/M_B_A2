@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum MemberRole {
+  ADMIN
+  MEMBER
+}
+
+enum MessageType {
+  TEXT
+  SYSTEM
+}
+
+model User {
+  id            String        @id @default(auto()) @map("_id") @db.ObjectId
+  name          String
+  email         String        @unique
+  password      String
+  lastSeen      DateTime?
+  createdAt     DateTime      @default(now())
+  memberships   GroupMember[]
+  createdGroups Group[]       @relation("GroupCreator")
+  sentMessages  Message[]     @relation("MessageSender")
+  readReceipts  ReadReceipt[]
+}
+
+model Group {
+  id         String        @id @default(auto()) @map("_id") @db.ObjectId
+  name       String
+  inviteCode String        @unique
+  createdBy  String        @db.ObjectId
+  createdAt  DateTime      @default(now())
+  creator    User          @relation("GroupCreator", fields: [createdBy], references: [id])
+  members    GroupMember[]
+  messages   Message[]
+
+  @@index([createdBy])
+}
+
+model GroupMember {
+  id       String     @id @default(auto()) @map("_id") @db.ObjectId
+  groupId  String     @db.ObjectId
+  userId   String     @db.ObjectId
+  role     MemberRole @default(MEMBER)
+  joinedAt DateTime   @default(now())
+  group    Group      @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id        String      @id @default(auto()) @map("_id") @db.ObjectId
+  groupId   String      @db.ObjectId
+  senderId  String      @db.ObjectId
+  content   String
+  type      MessageType @default(TEXT)
+  createdAt DateTime    @default(now())
+  editedAt  DateTime?
+  group     Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  sender    User        @relation("MessageSender", fields: [senderId], references: [id])
+  readBy    ReadReceipt[]
+
+  @@index([groupId, createdAt])
+  @@index([senderId])
+}
+
+model ReadReceipt {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  messageId String   @db.ObjectId
+  userId    String   @db.ObjectId
+  readAt    DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@index([messageId])
+  @@index([userId])
+}
