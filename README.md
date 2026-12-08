@@ -132,7 +132,6 @@ A quick two-user demo: register/login two users, create a group with user A, not
 - [ ] `.env.example` committed; real `.env` excluded via `.gitignore`
 - [ ] Postman collection: `docs/postman-collection.json`
 - [ ] API documentation: `docs/API.md`
-- [ ] Demo video (3–5 minutes) showing two or more users chatting
 - [ ] All REST routes tested and working
 - [ ] All Socket.IO events tested with acknowledgement callbacks
 - [ ] TypeScript compiles without errors (`npm run build`)
